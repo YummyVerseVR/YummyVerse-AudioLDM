@@ -105,3 +105,22 @@ uv run src/entry.py --port 8001 --config settings/config.json --debug --logging
 - デバッグモードでは外部 DB 連携がスキップされます。
 - `control` エンドポイントが設定されている場合、生成完了後に音声ファイルを送信して保存します。
 - 生成完了後のファイルは `expire` で指定した期間を過ぎると削除されます。
+
+## One-shot Worker Adapter
+
+`src/worker_cli.py` は、大学側Workerから1件のAudioLDM生成を実行するためのCLI境界です。モデルのロードと生成は既存の`AudioLDMController`が担当し、このadapterは引数検証、16 kHz PCM WAVの検証、atomicな成果物公開、SHA-256付きmanifest生成を担当します。
+
+```bash
+uv run python src/worker_cli.py \
+  --prompt "Sound of eating crispy food" \
+  --output /job/sound.wav \
+  --config settings/config.json \
+  --manifest /job/manifest.json
+```
+
+Hermetic testはcheckpointやCUDAを必要とせず、次の軽量環境だけで実行できます。
+
+```bash
+PYTHONPATH=src uv run --no-project --with pytest --with pyyaml \
+  pytest -q src/tests/test_worker_cli.py
+```
